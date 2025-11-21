@@ -1,0 +1,197 @@
+# Azure DevOps Team Performance Analysis - .gitignore
+
+# ============================================================
+# SENSITIVE DATA - NEVER COMMIT
+# ============================================================
+
+# Analysis outcome reports (contain sensitive findings)
+/docs/outcome/
+
+# Data directory (contains real work items from ADO)
+/data/
+
+# Environment variables and credentials
+.env
+.env.local
+.env.*.local
+*.pat
+credentials.json
+
+# Claude Code local settings (may contain credentials)
+.claude/settings.local.json
+
+# ============================================================
+# LANGUAGE SPECIFIC
+# ============================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+*.mo
+*.pot
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+.pnpm-debug.log*
+.npm
+.eslintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+
+# TypeScript
+*.tsbuildinfo
+
+# ============================================================
+# IDE / EDITOR
+# ============================================================
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# ============================================================
+# OPERATING SYSTEM
+# ============================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.directory
+.Trash-*
+.nfs*
+
+# ============================================================
+# PROJECT SPECIFIC
+# ============================================================
+
+# Temporary analysis files
+temp/
+tmp/
+*.tmp
+
+# Checkpoint files from long-running scripts
+checkpoint_*.json
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Log files
+*.log
+logs/
+
+# Compiled scripts (if any)
+*.compiled.js
+*.compiled.ts
+
+# Test output
+test-results/
+test-output/
+
+# ============================================================
+# KEEP THESE (explicit negation if needed)
+# ============================================================
+
+# Keep documentation structure (but not outcome reports)
+!docs/README.md
+!docs/METHODOLOGY.md
+!docs/QUICK_REFERENCE.md
+!docs/REASSIGNMENT_GAP_SOLUTION.md
+!docs/context/
+
+# Keep example/template configs
+!**/example*.toon
+!**/template*.toon
+
+# Keep scripts
+!scripts/
