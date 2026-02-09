@@ -4,7 +4,7 @@
 
 **Date Created:** November 22, 2025
 **Last Updated:** November 22, 2025
-**Version:** 1.0
+**Version:** 2.0 - Skill-Based Architecture
 
 ---
 
@@ -56,24 +56,22 @@ This methodology produces a comprehensive forensic analysis of team performance 
 
 3. **Project Structure**
    ```
-   analyze_aas_backlog/
+   analyze_backlog/
+   ├── analysis_config.toon              # Optional config (interactive prompts by default)
    ├── data/
    │   └── july_november_2025/
    │       ├── all_work_items_july_november_2025.json
+   │       ├── analysis/                 # Metrics output from team-performance-analysis skill
    │       ├── history_detailed/
-   │       ├── supplemental/
-   │       └── deep_analysis/
-   ├── scripts/
-   │   ├── fetch_july_november_comprehensive.sh
-   │   └── analyze_existing_data_deep.py
+   │       └── supplemental/
    ├── docs/
    │   ├── context/
+   │   │   └── aas_team_members.toon    # Team roster (TOON format)
    │   ├── outcome/
    │   └── METHODOLOGY.md (this file)
-   └── .claude/
-       └── skills/
-           └── azure-devops-batch/
-               └── scripts/
+   └── Claude Skills (in ~/.claude/skills/):
+       ├── azure-devops-batch/           # Data collection
+       └── team-performance-analysis/    # Metrics analysis
    ```
 
 ### Team Information
@@ -92,11 +90,11 @@ This methodology produces a comprehensive forensic analysis of team performance 
 
 ### Step 1.1: Initial Work Item Collection
 
-**Script:** `/scripts/fetch_july_november_comprehensive.sh`
+**Skill:** `azure-devops-batch`
 
 **What it does:**
-- Queries ADO for work items assigned to each ABC team member
-- Filters by date range (July 1 - November 21, 2025)
+- Queries ADO for work items assigned to each team member
+- Filters by date range
 - Combines results into a single JSON file
 - Removes duplicates
 
@@ -111,7 +109,7 @@ AND [System.ChangedDate] <= '2025-11-21'
 
 **How to Run:**
 ```bash
-cd /path/to/analyze_aas_backlog
+cd ~/.claude/skills/azure-devops-batch/scripts
 
 # Set environment variables
 export AZURE_DEVOPS_ORG="bofaz"
@@ -119,7 +117,7 @@ export AZURE_DEVOPS_PROJECT="AAS"
 export AZURE_DEVOPS_PAT="your_pat_token_here"
 
 # Run the collection script
-./scripts/fetch_july_november_comprehensive.sh
+npx tsx fetch-work-item-history.ts
 ```
 
 **Output:**
@@ -211,7 +209,8 @@ See [Step 1.3: Complete Collection Method](#step-13-complete-collection-method-r
 
 ### Step 1.3: Complete Collection Method (RECOMMENDED)
 
-**Script:** `/.claude/skills/azure-devops-batch/scripts/fetch-complete-team-workitems.ts`
+**Skill:** `azure-devops-batch`
+**Script:** `fetch-complete-team-workitems.ts`
 
 **What it does:**
 - Queries ALL items in area/project for date range
@@ -223,7 +222,7 @@ See [Step 1.3: Complete Collection Method](#step-13-complete-collection-method-r
 **How to Run:**
 
 ```bash
-cd /Users/axos-agallentes/.claude/skills/azure-devops-batch
+cd ~/.claude/skills/azure-devops-batch/scripts
 
 # Set ADO credentials
 export AZURE_DEVOPS_ORG="your_org"
@@ -231,7 +230,7 @@ export AZURE_DEVOPS_PROJECT="your_project"
 export AZURE_DEVOPS_PAT="your_pat_token_here"
 
 # Run with command-line arguments
-npx tsx scripts/fetch-complete-team-workitems.ts \
+npx tsx fetch-complete-team-workitems.ts \
   --members "Member1,Member2,Member3,Member4" \
   --start-date 2025-07-01 \
   --end-date 2025-11-21 \
@@ -245,7 +244,7 @@ export END_DATE="2025-11-21"
 export AREA_PATH="YourArea"
 export OUTPUT_DIR="./data/analysis"
 
-npx tsx scripts/fetch-complete-team-workitems.ts
+npx tsx fetch-complete-team-workitems.ts
 ```
 
 **Parameters:**
@@ -334,90 +333,353 @@ jq '[.[] | select(.state == null or .state == "")] | length' data/july_november_
 
 ---
 
-## Phase 3: Deep Analysis
+## Phase 3: Team Performance Analysis
 
-### Step 3.1: Run Python Analysis Script
+### Step 3.1: Run Interactive Analysis (Recommended)
 
-**Script:** `/scripts/analyze_existing_data_deep.py`
+**Skill:** `team-performance-analysis`
 
 **What it analyzes:**
-1. Monthly completion rates (created vs completed)
-2. Work item type distribution
-3. Bug density and severity
-4. Cycle time analysis (time from creation to closure)
-5. Work item age (items still open)
-6. State distribution
-7. Sprint analysis
-8. Rework and QA rejection rates
 
-**How to Run:**
+**Base Metrics (All Work Items):**
+1. **Cycle Time** - Time from creation to completion
+2. **Estimation Accuracy** - Compare estimates vs actuals
+3. **Work Item Age** - Age of incomplete items
+4. **Work Patterns** - Creation vs completion patterns
+5. **State Distribution** - Track state changes over time
+6. **Reopened Items** - Rework/quality analysis
+
+**Deep Metrics (Require Work Item History):**
+7. **Time-in-State** - Cycle time breakdown by state, identifies bottlenecks
+8. **Daily WIP** - Work in progress per person, context switching analysis
+9. **Flow Efficiency** - Active time vs wait time ratio
+10. **Sprint Analysis** - Velocity, unplanned work ratio, trends
+
+**Prerequisites:**
+1. Work items data (from azure-devops-batch skill)
+2. Team members TOON file
+3. **For deep metrics**: Work item history data (from fetch-work-item-history.ts)
+
+**How to Run (Interactive Mode):**
 
 ```bash
-cd /path/to/analyze_aas_backlog
+cd ~/.claude/skills/team-performance-analysis/scripts
 
-# Install dependencies
-pip install pandas numpy
-
-# Run analysis
-python scripts/analyze_existing_data_deep.py
+# Run with interactive prompts
+npm run analyze
 ```
 
-**Output:**
-- File: `data/july_november_2025/deep_analysis/deep_analysis_results.json`
-- Console: Summary statistics and insights
+**The skill will prompt you for:**
+- Data file location
+- Team members file (TOON format)
+- Date range (start/end)
+- Which metrics to run (base only, or base + deep)
+- Threshold values (age, variance)
+- Output directory
+
+**Note:** If work item history file exists, deep metrics are automatically enabled.
+
+**How to Run (File-Based Config):**
+
+```bash
+cd ~/.claude/skills/team-performance-analysis/scripts
+
+# Run with config file
+npx tsx analyze-team-performance.ts \
+  /path/to/team_members.toon \
+  /path/to/analysis_config.toon \
+  /path/to/work_items.json
+```
+
+**Output Files:**
+
+**Base Metrics:**
+- `analysis_results.json` - Complete structured data (all metrics)
+- `cycle_time_summary.toon`
+- `estimation_accuracy_summary.toon`
+- `work_item_age_summary.toon`
+- `work_patterns_summary.toon`
+- `state_distribution_summary.toon`
+- `reopened_items_summary.toon`
+
+**Deep Metrics (if history available):**
+- `time_in_state_summary.toon` - Bottleneck identification
+- `daily_wip_summary.toon` - Context switching metrics
+- `flow_efficiency_summary.toon` - Active vs wait time
+- `sprint_analysis_summary.toon` - Sprint velocity and planning
+
+**Insights Report:**
+- `KEY_FINDINGS.md` - Comprehensive analysis with recommendations
 
 **Key Metrics Produced:**
 
 ```json
 {
-  "monthly_completion": {
-    "2025-07": {
-      "created": 48,
-      "completed": 46,
-      "completion_rate": 0.958,
-      "net_change": -2
+  "metadata": {
+    "analyzedAt": "2025-11-22T06:36:00Z",
+    "dataSource": "data/july_november_2025/all_work_items_july_november_2025.json",
+    "teamMembersCount": 4,
+    "workItemsCount": 346,
+    "dateRange": {
+      "start": "2025-07-01",
+      "end": "2025-11-22"
     }
   },
-  "cycle_time_analysis": {
-    "overall": {
-      "median_days": 6.5,
-      "p75_days": 10.2,
-      "p90_days": 15.8
+  "cycleTime": {
+    "byMember": {
+      "Jude Marco Bayot": {
+        "avg": 14.6,
+        "median": 8.0,
+        "count": 43
+      }
     },
-    "by_month": { ... }
+    "byMonth": { ... },
+    "byType": { ... }
   },
-  "bug_analysis": {
-    "total_bugs": 29,
-    "bug_density": 0.084,
-    "by_severity": { ... },
-    "reopened_bugs": 0,
-    "rework_rate": 0.0
+  "estimationAccuracy": {
+    "byMember": {
+      "Jude Marco Bayot": {
+        "totalEstimate": 320.0,
+        "totalActual": 340.0,
+        "variancePct": 6.25,
+        "itemCount": 45
+      }
+    }
   },
-  "qa_rejection_analysis": {
-    "rejected_items": 9,
-    "rejection_rate": 0.026
+  "workItemAge": {
+    "byMember": {
+      "Jude Marco Bayot": {
+        "count": 10,
+        "avgAgeDays": 131.0,
+        "maxAgeDays": 407,
+        "itemsOverThreshold": 3
+      }
+    }
+  },
+  "workPatterns": {
+    "creationVsCompletion": {
+      "2025-10": {
+        "created": 75,
+        "completed": 80,
+        "delta": 5
+      }
+    },
+    "sizeDistribution": { ... }
+  },
+  "stateDistribution": {
+    "byMember": { ... },
+    "byMonth": { ... }
+  },
+  "reopenedItems": {
+    "reworkCount": 0,
+    "reworkRatePct": 0.0,
+    "items": []
+  },
+  "timeInState": {
+    "byMember": {
+      "James Aaron Constantino": {
+        "avgTimeInStates": {
+          "Ready for Refinement": 253.0,
+          "In Progress": 8.0
+        },
+        "bottleneckState": "Ready for Refinement",
+        "bottleneckAvgDays": 253.0
+      }
+    }
+  },
+  "dailyWip": {
+    "byMember": {
+      "Christopher Reyes": {
+        "avgWip": 30.4,
+        "maxWip": 59,
+        "daysOver3": 129,
+        "daysOver5": 128
+      }
+    }
+  },
+  "flowEfficiency": {
+    "byMember": {
+      "James Aaron Constantino": {
+        "avgEfficiencyPct": 14.6,
+        "avgActiveTime": 7.6,
+        "avgWaitTime": 109.4,
+        "efficiencyRating": "Poor"
+      }
+    },
+    "overall": {
+      "avgEfficiencyPct": 14.3
+    }
+  },
+  "sprintAnalysis": {
+    "bySprint": {
+      "Sprint 24": {
+        "totalItems": 33,
+        "completedItems": 1,
+        "completionRate": 3.0,
+        "unplannedRatio": 54.5
+      }
+    }
   }
 }
 ```
 
+**TOON Summary Output:**
+
+In addition to JSON, the skill generates TOON-format summaries optimized for LLM consumption:
+
+```toon
+# cycle_time_summary.toon
+[N]{member,avg_cycle_days,median_cycle_days,completed_count}:
+  Jude Marco Bayot,14.6,8.0,43
+  Erwin Biglang-awa,43.8,10.0,48
+  Christopher Reyes,63.8,10.0,75
+  James Aaron Constantino,51.0,5.0,96
+```
+
 ### Step 3.2: Interpret Results
+
+**Metrics Breakdown:**
+
+#### 1. Cycle Time Analysis
+- **By Team Member**: Average and median days from creation to completion
+- **By Month**: Identify trends over time
+- **By Work Item Type**: Compare Tasks vs Bugs vs PBIs
+
+**Sample Results:**
+```
+Jude Marco Bayot:   Avg 14.6 days | Median 8.0 days  | 43 completed
+Christopher Reyes:  Avg 63.8 days | Median 10.0 days | 75 completed
+```
+
+#### 2. Estimation Accuracy
+- **Total Estimate vs Actual**: Hours estimated vs actually spent
+- **Variance %**: Positive = over, negative = under
+- **High Variance Items**: Items with >50% estimation error
+
+**Sample Results:**
+```
+Jude Marco Bayot:
+  Total Estimate: 320.0h | Total Actual: 340.0h
+  Variance: +6.25% (slightly over-estimated)
+  High variance items: 3
+```
+
+#### 3. Work Item Age
+- **Incomplete Items**: Count of open/in-progress items
+- **Average Age**: Days since creation
+- **Over Threshold**: Items older than configured threshold (default 60 days)
+
+**Sample Results:**
+```
+James Aaron Constantino:
+  Incomplete: 18 items
+  Avg age: 220.3 days
+  Max age: 410 days
+  Over 60-day threshold: 11 items
+```
+
+#### 4. Work Patterns
+- **Creation vs Completion**: Monthly breakdown
+- **Backlog Trend**: Growing or shrinking?
+- **Size Distribution**: Tiny/Small/Medium/Large/XLarge
+
+**Sample Results:**
+```
+2025-10: Created 75 | Completed 80 | Delta: +5 (backlog reduced)
+2025-11: Created 47 | Completed 33 | Delta: -14 (backlog grew)
+```
+
+#### 5. State Distribution
+- **By Team Member**: Done vs In Progress vs Other
+- **By Month**: State changes over time
+
+#### 6. Reopened Items
+- **Rework Count**: Items reopened after being closed
+- **Rework Rate %**: Percentage of total items
+
+---
+
+### Deep Metrics (Require Work Item History)
+
+**Prerequisites:** Run `fetch-work-item-history.ts` from `azure-devops-batch` skill first to generate `all_work_item_updates.json`.
+
+#### 7. Time-in-State Breakdown
+- **What**: Cycle time broken down by state (New, Active, Resolved, etc.)
+- **Identifies**: Which states are bottlenecks
+- **Sample Result**:
+  ```
+  James Aaron Constantino:
+    Bottleneck: Ready for Refinement (253 days avg)
+    Items analyzed: 58
+  ```
+- **Insight**: Shows WHERE in the workflow items get stuck
+
+#### 8. Daily WIP (Work in Progress)
+- **What**: Day-by-day reconstruction of concurrent active items per person
+- **Identifies**: Context switching load
+- **Sample Result**:
+  ```
+  Christopher Reyes:
+    Avg WIP: 30.4 items
+    Max WIP: 59 items (Nov 20)
+    Days >3 items: 129/142 (91%)
+    Days >5 items: 128/142 (90%)
+  ```
+- **Insight**: High WIP (>3) indicates severe context switching (industry best: <3 concurrent items)
+- **Research**: >3 concurrent tasks reduces productivity by 40-80% (Weinberg)
+
+#### 9. Flow Efficiency
+- **What**: `Active Working Time / Total Cycle Time`
+- **Identifies**: How much time items spend working vs waiting
+- **Sample Result**:
+  ```
+  Team Average: 14.3% efficiency
+    Active time: 8 days
+    Wait time: 44 days
+    Rating: Poor (target: >25%)
+  ```
+- **Insight**: Low efficiency (<25%) means broken process, not poor productivity
+
+#### 10. Sprint Analysis
+- **What**: Velocity, completion rates, unplanned work ratio per sprint
+- **Identifies**: Planning effectiveness, capacity issues, trends
+- **Sample Result**:
+  ```
+  Sprint 24 (current):
+    Total Items: 33
+    Completed: 1 (3.0%)
+    Unplanned Work: 54.5%
+
+  Historical (Sprints 20-23):
+    Avg Completion: 87% (excellent)
+    Avg Unplanned: 17% (acceptable)
+  ```
+- **Insight**: Current sprint disrupted (not normal performance)
+
+---
 
 **Industry Benchmarks for Comparison:**
 
-| Metric | ABC Team | Industry Average | Performance |
-|--------|----------|------------------|-------------|
-| Completion Rate | 90-96% | 70-80% | Top Quartile |
-| Bug Density | 8.4% | 15-20% | Top Quartile |
-| Cycle Time | 5-8 days | 7-10 days | Better |
-| Rework Rate | 0% | 5-10% | Perfect |
-| QA Rejection | 2.6% | ~10% | Top Quartile |
+| Metric | ABC Team | Industry Avg | Industry Best | Assessment |
+|--------|----------|--------------|---------------|------------|
+| **Cycle Time** | 14-64 days | 7-10 days | <5 days | Mixed |
+| **Rework Rate** | 0% | 5-10% | <2% | 🟢 **Excellent** |
+| **Flow Efficiency** | **14.3%** | 25-30% | >40% | 🔴 **Poor** (process issue) |
+| **WIP per Person** | **13-33** | 2-3 | 1-2 | 🔴 **Severe** (10x over) |
+| **Sprint Completion** | 73-90% | 70-80% | >85% | 🟢 **Good** |
+| **Unplanned Work** | 17-54% | <20% | <10% | 🟡 **Variable** |
+| **Backlog Growth** | Mixed | Stable | Decreasing | 🟡 **Needs attention** |
 
 **Key Questions to Answer:**
-1. Are completion rates trending up or down?
-2. Is bug density within acceptable range?
-3. Are cycle times improving or degrading?
-4. Are there patterns in QA rejections?
-5. Is work accumulating (age increasing)?
+1. Are cycle times improving or degrading over time?
+2. Is the backlog growing or shrinking month-over-month?
+3. Are there items aging beyond acceptable thresholds?
+4. Are estimations accurate (within 20-30% variance)?
+5. Is there evidence of rework or quality issues?
+6. **What is the context switching load?** (WIP analysis)
+7. **Where are the workflow bottlenecks?** (Time-in-state)
+8. **How much time is wasted waiting?** (Flow efficiency)
+9. **Is sprint planning effective?** (Sprint analysis)
 
 ---
 
@@ -425,7 +687,8 @@ python scripts/analyze_existing_data_deep.py
 
 ### Step 4.1: Fetch Complete Update History
 
-**Script:** `/.claude/skills/azure-devops-batch/scripts/fetch-work-item-history.ts`
+**Skill:** `azure-devops-batch`
+**Script:** `fetch-work-item-history.ts`
 
 **What it does:**
 - Fetches ALL update records for each work item
@@ -435,7 +698,7 @@ python scripts/analyze_existing_data_deep.py
 **How to Run:**
 
 ```bash
-cd /Users/axos-agallentes/.claude/skills/azure-devops-batch
+cd ~/.claude/skills/azure-devops-batch/scripts
 
 # Set environment variables
 export AZURE_DEVOPS_ORG="bofaz"
@@ -443,7 +706,7 @@ export AZURE_DEVOPS_PROJECT="AAS"
 export AZURE_DEVOPS_PAT="your_pat_here"
 
 # Run history fetch
-npx tsx scripts/fetch-work-item-history.ts
+npx tsx fetch-work-item-history.ts
 ```
 
 **Expected Runtime:** 10-20 minutes for 346 items (includes rate limiting)
@@ -559,7 +822,8 @@ This misses items that were:
 
 ### Step 5.2: Add Known Missing Items
 
-**Script:** `/.claude/skills/azure-devops-batch/scripts/add-known-missing-items.ts`
+**Skill:** `azure-devops-batch`
+**Script:** `add-known-missing-items.ts`
 
 **Edit the script to add known IDs:**
 
@@ -574,13 +838,13 @@ const KNOWN_MISSING_IDS = [
 **Run the script:**
 
 ```bash
-cd /Users/axos-agallentes/.claude/skills/azure-devops-batch
+cd ~/.claude/skills/azure-devops-batch/scripts
 
 export AZURE_DEVOPS_ORG="bofaz"
 export AZURE_DEVOPS_PROJECT="AAS"
 export AZURE_DEVOPS_PAT="your_pat_here"
 
-npx tsx scripts/add-known-missing-items.ts
+npx tsx add-known-missing-items.ts
 ```
 
 **Output:**
@@ -962,7 +1226,70 @@ For someone reproducing this analysis:
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2025-11-22 | Initial methodology documentation |
+| 2.0 | 2025-11-22 | Refactored to skill-based architecture, added interactive mode, 6 comprehensive metrics |
 
 ---
 
 **This methodology was developed and validated during the ABC Team Performance Analysis (July-November 2025). It successfully analyzed 346+ work items, 5,592 update records, and identified critical data collection gaps that strengthened the team's performance case.**
+
+## Architecture Update (v2.0)
+
+**November 22, 2025**: The analysis toolkit was refactored from standalone scripts to reusable Claude Code skills:
+
+### Key Improvements
+
+1. **Zero Script Proliferation**
+   - All scripts moved to `~/.claude/skills/`
+   - Reusable across projects
+   - No hardcoded values
+
+2. **Interactive Configuration**
+   - Default mode: Interactive prompts for parameters
+   - Optional mode: File-based config for automation
+   - TOON format for team member list (static reference)
+
+3. **Comprehensive Metrics**
+   - **10 total metrics** (6 base + 4 deep)
+   - Base: Cycle time, estimation, age, patterns, states, rework
+   - Deep: Time-in-state, daily WIP, flow efficiency, sprint analysis
+   - Dual output: JSON (structured) + TOON (LLM-friendly)
+   - Automatic deep metrics when history data available
+
+4. **Skills Architecture**
+   - `azure-devops-batch`: Data collection from ADO
+   - `team-performance-analysis`: Metrics calculation
+   - Type-safe TypeScript throughout
+   - Better performance than Python scripts
+
+### Migration from v1.0
+
+**Old approach:**
+```bash
+# Edit hardcoded scripts
+vim scripts/analyze_existing_data_deep.py
+
+# Run Python scripts
+python scripts/analyze_existing_data_deep.py
+```
+
+**New approach:**
+```bash
+# Run with interactive prompts
+cd ~/.claude/skills/team-performance-analysis/scripts
+npm run analyze
+```
+
+**Benefits:**
+- ✅ No file editing between runs
+- ✅ Reusable across teams/projects
+- ✅ 10 comprehensive metrics (6 base + 4 deep)
+- ✅ Identifies systemic issues (WIP, flow efficiency, bottlenecks)
+- ✅ Better error handling
+- ✅ Easier to maintain and extend
+- ✅ Auto-generates insights report
+
+**Critical Metrics Added:**
+- **Daily WIP**: Reveals context switching load (ABC team: 10x industry best practice)
+- **Flow Efficiency**: Shows items wait 85% of time (vs 25-40% target)
+- **Time-in-State**: Identifies "Ready for Refinement" as 253-day bottleneck
+- **Sprint Analysis**: Shows Sprint 24 disruption (3% vs 85% historical completion)

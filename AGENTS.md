@@ -43,15 +43,18 @@ fs.writeFileSync('data/summaries/changes.toon', formatAsToon(changes));
 3. **REUSABILITY**: Scripts should work for any team/project via config
 4. **USE EXISTING UTILITIES**: Check `azure-devops-batch` skill first
 
-**Azure DevOps Scripts Location:**
-- `~/.claude/skills/azure-devops-batch/scripts/`
-- Core utilities: `ado-client.ts`, `ado-batch.ts`, `ado-large-data.ts`
+**Claude Skills Location:**
+- `~/.claude/skills/azure-devops-batch/` - Data collection from Azure DevOps
+  - Core utilities: `ado-client.ts`, `ado-batch.ts`, `ado-large-data.ts`
+- `~/.claude/skills/team-performance-analysis/` - Team metrics and analysis
+  - Core utilities: `analyze-team-performance.ts`, `toon-parser.ts`, metric analyzers
 
 ## Project Structure
 
 ```
 project_root/
 ├── AGENTS.md                    # This file
+├── analysis_config.toon         # Analysis configuration (TOON format)
 ├── docs/
 │   ├── README.md                # Documentation index
 │   ├── METHODOLOGY.md           # Complete analysis process
@@ -60,14 +63,12 @@ project_root/
 │   ├── context/
 │   │   └── team_members.toon    # Team roster (TOON format)
 │   └── outcome/                 # Analysis reports
-├── data/
-│   └── {date_range}/
-│       ├── all_work_items_{date_range}.json  # Primary dataset
-│       ├── history_detailed/    # Update records
-│       └── supplemental/        # Gap-fill data
-└── scripts/
-    ├── analyze_existing_data_deep.py  # Python metrics calculator
-    └── fetch_comprehensive.sh         # Bash collection wrapper
+└── data/
+    └── {date_range}/
+        ├── all_work_items_{date_range}.json  # Primary dataset (from azure-devops-batch skill)
+        ├── analysis/            # Metrics output (from team-performance-analysis skill)
+        ├── history_detailed/    # Update records
+        └── supplemental/        # Gap-fill data
 ```
 
 ## Key Configuration
@@ -95,30 +96,52 @@ export AZURE_DEVOPS_PAT="{your_pat_token}"
 
 ## Common Tasks
 
-### Data Collection (Quick)
+### Data Collection
+
+Use the `azure-devops-batch` skill to collect work item data:
 
 ```bash
-cd {project_root}
-./scripts/fetch_comprehensive.sh
+cd ~/.claude/skills/azure-devops-batch/scripts
+npx tsx fetch-work-item-history.ts
 ```
 
-**Note:** This method has limitations - misses items reassigned before collection date.
+**Configuration:** Set environment variables first:
+```bash
+export AZURE_DEVOPS_ORG="your_org"
+export AZURE_DEVOPS_PROJECT="your_project"
+export AZURE_DEVOPS_PAT="your_pat"
+```
 
-### Data Collection (Complete - Recommended)
+### Run Analysis (Interactive Mode - Recommended)
 
-**TODO:** Implement TOON-based collection script that:
-1. Reads team members from `team_members.toon`
-2. Reads date ranges from config
-3. Queries by area path + checks assignment history
-4. Captures reassignments
-
-See: `docs/REASSIGNMENT_GAP_SOLUTION.md` for methodology.
-
-### Run Analysis
+Use the `team-performance-analysis` skill with interactive prompts:
 
 ```bash
-python3 scripts/analyze_existing_data_deep.py
-# Output: data/{date_range}/deep_analysis/deep_analysis_results.json
+cd ~/.claude/skills/team-performance-analysis/scripts
+npm run analyze
+```
+
+**The skill will prompt you for:**
+- Data file location
+- Date range (start/end)
+- Which metrics to run
+- Threshold values
+- Output directory
+
+**No config file needed!** The skill will use `analysis_config.toon` as defaults if it exists.
+
+**Output:**
+- `{output_dir}/analysis_results.json` - Complete metrics (JSON)
+- `{output_dir}/*.toon` - Summaries (TOON format)
+
+### Alternative: File-Based Config (For Automation)
+
+```bash
+cd ~/.claude/skills/team-performance-analysis/scripts
+npx tsx analyze-team-performance.ts \
+  {project_root}/docs/context/team_members.toon \
+  {project_root}/analysis_config.toon \
+  {project_root}/data/{date_range}/all_work_items_{date_range}.json
 ```
 
 ### Fetch Work Item History
@@ -279,13 +302,15 @@ pip3 install requests  # For ADO API
 
 ## TODOs for Future Agents
 
-- [ ] Install TOON SDK in azure-devops-batch project
-- [ ] Consolidate 3 fetch scripts into 1 with mode flags
-- [ ] Implement TOON config file reading for team members
-- [ ] Create `analysis_config.toon` for date ranges/parameters
-- [ ] Update scripts to use TOON input, keep JSON for API responses
-- [ ] Generate TOON summaries for LLM-consumed tabular data
-- [ ] Add examples of TOON parsing/formatting in ADO scripts
+- [x] ~~Install TOON SDK~~ - Built custom TOON parser (no external SDK needed)
+- [x] ~~Consolidate scripts~~ - Replaced with skills (azure-devops-batch, team-performance-analysis)
+- [x] ~~Implement TOON config file reading~~ - Done in team-performance-analysis skill
+- [x] ~~Create `analysis_config.toon`~~ - Created with example
+- [x] ~~Use TOON input, keep JSON for API responses~~ - Implemented in skills
+- [x] ~~Generate TOON summaries~~ - All metrics export TOON format
+- [ ] Remove deprecated scripts in `/scripts/` directory
+- [ ] Add additional metrics to team-performance-analysis (work-item-age, work-patterns, etc.)
+- [ ] Create comparative analysis features (period-over-period, team-vs-team)
 
 ---
 
