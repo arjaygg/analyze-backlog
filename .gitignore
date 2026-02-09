@@ -5,7 +5,7 @@
 # ============================================================
 
 # Analysis outcome reports (contain sensitive findings)
-/docs/outcome/
+#/docs/outcome/
 
 # Data directory (contains real work items from ADO)
 /data/
