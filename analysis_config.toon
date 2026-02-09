@@ -1,0 +1,8 @@
+[1]{key,value}:
+  data_dir,/Users/axos-agallentes/git/analyze-backlog/data/july_november_2025
+  output_dir,/Users/axos-agallentes/git/analyze-backlog/data/july_november_2025/analysis
+  date_range_start,2025-07-01
+  date_range_end,2025-11-21
+  metrics,cycle_time,estimation_accuracy
+  age_threshold_days,60
+  high_variance_threshold_pct,50
